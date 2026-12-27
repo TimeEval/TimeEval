@@ -87,6 +87,23 @@ class TestMetrics(unittest.TestCase):
         result = DefaultMetrics.RANGE_F1(y_true, y_pred)
         self.assertAlmostEqual(result, 0.66666, places=4)
 
+    def test_range_f_score_recall_bias_rewards_early_detection(self):
+        y_true = np.array([0, 1, 1, 1, 1, 0])
+        early = np.array([0, 1, 1, 0, 0, 0])
+        late = np.array([0, 0, 0, 1, 1, 0])
+        metric = RangeFScore(r_alpha=0, r_bias="front")
+
+        # Both have precision 1. Front weights [4, 3, 2, 1] give recalls 0.7 and 0.3.
+        self.assertAlmostEqual(metric(y_true, early), 14 / 17)
+        self.assertAlmostEqual(metric(y_true, late), 6 / 13)
+
+    def test_range_f_score_precision_bias_does_not_change_recall(self):
+        y_true = np.array([0, 1, 1, 1, 1, 0])
+        y_pred = np.array([0, 1, 1, 0, 0, 0])
+        # The prediction lies entirely within the anomaly, so precision stays 1.
+        metric = RangeFScore(r_alpha=0, p_bias="back", r_bias="flat")
+        self.assertAlmostEqual(metric(y_true, y_pred), 2 / 3)
+
     def test_range_based_f_score_thresholding(self):
         y_score = np.array([0.1, 0.9, 0.8, 0.2])
         y_true = np.array([0, 1, 0, 0])
