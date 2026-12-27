@@ -180,7 +180,7 @@ class RangeFScore(Metric):
             r_alpha=self._r_alpha,
             cardinality=self._cardinality,
             p_bias=self._p_bias,
-            r_bias=self._p_bias,
+            r_bias=self._r_bias,
         )
         return score
 
