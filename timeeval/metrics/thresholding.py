@@ -1,7 +1,7 @@
 import contextlib
 import warnings
 from abc import ABC, abstractmethod
-from typing import Any, Generator, Optional, Tuple
+from typing import Any, Generator, Optional
 
 import numpy as np
 
@@ -297,18 +297,22 @@ class TopKRangesThresholding(ThresholdingStrategy):
         threshold : float
             Threshold that yields k anomalies.
         """
-        if self._k is None:
-            self._k = self._count_anomaly_ranges(y_true)
-        thresholds: Tuple[float] = np.unique(y_score)[::-1]
+        k = self._k if self._k is not None else self._count_anomaly_ranges(y_true)
+        if k == 0:
+            return float("inf")
+
+        thresholds = np.unique(y_score[~np.isnan(y_score)])[::-1]
+        if not thresholds.size:
+            return float("nan")
         t = thresholds[0]
-        y_pred = np.array(y_score >= t, dtype=np.int_)
-        # exclude minimum from thresholds, because all points are >= minimum!
-        for t in thresholds[1:-1]:
+        # The maximum may already give k disjoint ranges. Keep the existing
+        # fallback above the minimum when the requested count is unreachable.
+        for t in thresholds[:-1]:
             y_pred = np.array(y_score >= t, dtype=np.int_)
             detected_n = self._count_anomaly_ranges(y_pred)
-            if detected_n >= self._k:
+            if detected_n >= k:
                 break
-        return t
+        return float(t)
 
     def __str__(self) -> str:
         return self.__repr__()

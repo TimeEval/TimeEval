@@ -70,6 +70,25 @@ class TestThresholding(unittest.TestCase):
         strategy = TopKRangesThresholding(k=2)
         self._test_strategy(strategy, 0.60, [0, 0, 1, 0, 1, 0, 0, 0, 0])
 
+    def test_top_k_ranges_checks_the_maximum(self):
+        scores = np.array([0.9, 0.1, 0.8, 0.1, 0.9])
+        labels = np.array([1, 0, 0, 0, 1])
+        result = TopKRangesThresholding(k=2).fit_transform(labels, scores)
+        np.testing.assert_array_equal(result, labels)
+
+    def test_top_k_ranges_with_one_distinct_score_and_gaps(self):
+        labels = np.array([1, 0, 1])
+        scores = np.array([0.5, np.nan, 0.5])
+        result = TopKRangesThresholding().fit_transform(labels, scores)
+        np.testing.assert_array_equal(result, labels)
+
+    def test_top_k_ranges_infers_k_on_each_fit(self):
+        strategy = TopKRangesThresholding()
+        scores = np.array([0.9, 0.1, 0.8, 0.1, 0.7])
+        for labels in ([1, 0, 1, 0, 0], [1, 0, 1, 0, 1], [1, 0, 0, 0, 0], [0] * 5):
+            result = strategy.fit_transform(np.array(labels), scores)
+            np.testing.assert_array_equal(result, labels)
+
     def test_sigma_thresholding(self):
         strategy = SigmaThresholding(factor=1)
         self._test_strategy(strategy, 0.70, [0, 0, 1, 0, 0, 0, 0, 0, 0])
